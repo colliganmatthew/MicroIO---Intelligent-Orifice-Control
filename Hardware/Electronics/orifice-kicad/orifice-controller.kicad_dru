@@ -1,0 +1,68 @@
+(version 1)
+
+# =============================================================================
+# Design Rules — JLCPCB Standard 2-Layer PCB
+# Orifice Controller Board
+# These match JLCPCB's standard 2-layer capabilities as of 2024.
+# =============================================================================
+
+(rule "JLCPCB_MinTrackWidth"
+   (constraint min_track_width (min 0.127mm))
+   (condition "A.Type == 'track'")
+)
+
+(rule "JLCPCB_MinClearance"
+   (constraint clearance (min 0.127mm))
+)
+
+(rule "JLCPCB_PowerClearance"
+   (constraint clearance (min 0.3mm))
+   (condition "A.NetClass == 'Power' || B.NetClass == 'Power'")
+)
+
+(rule "JLCPCB_MinViaDiameter"
+   (constraint via_diameter (min 0.4mm))
+)
+
+(rule "JLCPCB_MinViaDrill"
+   (constraint hole_size (min 0.2mm) (max 6.0mm))
+   (condition "A.Type == 'via'")
+)
+
+(rule "JLCPCB_MinTHDrill"
+   (constraint hole_size (min 0.3mm))
+   (condition "A.Type == 'pad' && A.Attribute == 'through_hole'")
+)
+
+(rule "JLCPCB_AnnularRing"
+   (constraint annular_width (min 0.13mm))
+   (condition "A.Type == 'via'")
+)
+
+(rule "JLCPCB_HoleToHole"
+   (constraint hole_to_hole (min 0.5mm))
+)
+
+(rule "JLCPCB_CopperEdgeClearance"
+   (constraint edge_clearance (min 0.3mm))
+)
+
+(rule "JLCPCB_SilkClearance"
+   (constraint silk_clearance (min 0.15mm))
+)
+
+# Power tracks — 1A minimum for 5V supply path
+(rule "PowerTrackWidth_5V"
+   (constraint min_track_width (min 0.8mm))
+   (condition "A.NetClass == 'Power' && A.Net == '+5V'")
+)
+
+(rule "PowerTrackWidth_VIN"
+   (constraint min_track_width (min 1.0mm))
+   (condition "A.NetClass == 'Power' && A.Net == 'VIN'")
+)
+
+(rule "PowerTrackWidth_GND"
+   (constraint min_track_width (min 0.8mm))
+   (condition "A.NetClass == 'Power' && A.Net == 'GND'")
+)

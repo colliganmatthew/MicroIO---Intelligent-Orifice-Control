@@ -1,170 +1,85 @@
-#pragma once
 // =============================================================================
-// config.h — All compile-time tunables for the Intelligent Orifice Controller
-// Edit this file to match your hardware wiring, network, and preferences.
-// No other files need to change for a hardware re-spin.
+// config_xiao.h — GPIO overrides for XIAO ESP32-C3 carrier board
+//
+// Copy these defines into src/config.h, replacing the original pin assignments.
+// All other settings (speeds, timings, credentials) remain unchanged.
+//
+// XIAO ESP32-C3 pin mapping:
+//   Board pin D0 = GPIO2  (STEP)        — ⚠ strapping pin, safe post-boot
+//   Board pin D1 = GPIO3  (DIR)
+//   Board pin D2 = GPIO4  (ENC_A)
+//   Board pin D3 = GPIO5  (ENC_B)
+//   Board pin D4 = GPIO6  (I2C SDA)     — hardware I2C
+//   Board pin D5 = GPIO7  (I2C SCL)     — hardware I2C
+//   Board pin D6 = GPIO21 (BED_SLEEP)   — output only, UART TX at boot
+//   Board pin D7 = GPIO20 (DHT_DATA)
+//   Board pin D8 = GPIO8  (BTN_NEXT)    — ⚠ strapping pin, pull-up on PCB
+//   Board pin D9 = GPIO9  (BTN_BACK)    — ⚠ BOOT button / strapping pin
+//   Board pin D10= GPIO10 (BTN_CONFIRM)
+//
+//   SLEEP+RESET strategy:
+//     SLEEP  → GPIO21 (D6)
+//     RESET  → hardwired HIGH via R1 (10kΩ to 3V3) — no GPIO needed
+//     MS1/2/3→ hardwired on PCB (1/8 step default) — no GPIO needed
 // =============================================================================
 
 // ---------------------------------------------------------------------------
-// Debug
+// Stepper — Big Easy Driver
 // ---------------------------------------------------------------------------
-#define DEBUG_ENABLED           1       // 1 = verbose serial debug, 0 = silent
+#define STEPPER_STEP_PIN        2       // D0 / GPIO2
+#define STEPPER_DIR_PIN         3       // D1 / GPIO3
+#define STEPPER_SLEEP_PIN       21      // D6 / GPIO21 (active HIGH = run)
+#define STEPPER_RESET_PIN       -1      // Hardwired HIGH on PCB — not used
+#define STEPPER_MS1_PIN         -1      // Hardwired on PCB (1/8 step)
+#define STEPPER_MS2_PIN         -1      // Hardwired on PCB (1/8 step)
+#define STEPPER_MS3_PIN         -1      // Hardwired on PCB (1/8 step)
 
 // ---------------------------------------------------------------------------
-// Device identity
+// Quadrature encoder
 // ---------------------------------------------------------------------------
-#define DEVICE_NAME             "MicroIO-Orifice-Controller"
-#define DEVICE_VERSION          "1.0.0"
-#define DEVICE_MANUFACTURER     "MicroIO"
+#define ENCODER_PIN_A           4       // D2 / GPIO4
+#define ENCODER_PIN_B           5       // D3 / GPIO5
 
 // ---------------------------------------------------------------------------
-// GPIO — Big Easy Driver stepper
-// The BED needs STEP, DIR and optionally MS1/MS2/MS3 for microstepping,
-// SLEEP (active HIGH to enable), and RESET (active LOW).
+// OLED SSD1306 (I2C) — hardware I2C bus on XIAO C3
+// Wire.begin() uses these by default on XIAO ESP32-C3
 // ---------------------------------------------------------------------------
-#define STEPPER_STEP_PIN        25
-#define STEPPER_DIR_PIN         26
-#define STEPPER_SLEEP_PIN       27      // HIGH = enabled, LOW = sleep/coast
-#define STEPPER_RESET_PIN       14      // LOW = reset (active LOW — pull HIGH normally)
-#define STEPPER_MS1_PIN         12      // Microstepping select 1
-#define STEPPER_MS2_PIN         13      // Microstepping select 2
-#define STEPPER_MS3_PIN         -1      // Set -1 if not wired
-
-// ---------------------------------------------------------------------------
-// GPIO — Quadrature encoder (attached to motor shaft or leadscrew)
-// ---------------------------------------------------------------------------
-#define ENCODER_PIN_A           32
-#define ENCODER_PIN_B           33
-
-// ---------------------------------------------------------------------------
-// GPIO — Buttons (active LOW with internal pull-up)
-// ---------------------------------------------------------------------------
-#define BTN_NEXT_PIN            34      // Next screen / increment
-#define BTN_BACK_PIN            35      // Previous screen / decrement
-#define BTN_CONFIRM_PIN         36      // Confirm / select
-
-// ---------------------------------------------------------------------------
-// GPIO — DHT temperature / humidity sensor
-// ---------------------------------------------------------------------------
-#define DHT_PIN                 4
-#define DHT_TYPE                DHT22   // Change to DHT11 for DHT11 hardware
-
-// ---------------------------------------------------------------------------
-// GPIO — OLED SSD1306 (I2C)
-// ESP32 default I2C: SDA=21, SCL=22
-// ---------------------------------------------------------------------------
-#define OLED_SDA_PIN            21
-#define OLED_SCL_PIN            22
+#define OLED_SDA_PIN            6       // D4 / GPIO6
+#define OLED_SCL_PIN            7       // D5 / GPIO7
 #define OLED_I2C_ADDR           0x3C
 #define OLED_WIDTH              128
 #define OLED_HEIGHT             64
 
 // ---------------------------------------------------------------------------
-// WiFi credentials — fill in before flashing
+// DHT temperature / humidity sensor
 // ---------------------------------------------------------------------------
-#define WIFI_SSID               "YOUR_SSID"
-#define WIFI_PASSWORD           "YOUR_PASSWORD"
-#define WIFI_RECONNECT_MS       10000   // Retry interval when disconnected
+#define DHT_PIN                 20      // D7 / GPIO20
+#define DHT_TYPE                DHT22   // Change to DHT11 for DHT11 hardware
 
 // ---------------------------------------------------------------------------
-// MQTT
+// Buttons (active LOW — PCB has 10kΩ pull-ups to 3V3)
+// ⚠ BTN_BACK = GPIO9 (BOOT strapping pin)
+//   PCB has R9 (100Ω series) + C5 (100nF shunt) + R6 (10kΩ pull-up)
+//   Do NOT press BACK during power-on.
 // ---------------------------------------------------------------------------
-#define MQTT_BROKER_HOST        "192.168.1.100"
-#define MQTT_BROKER_PORT        1883
-#define MQTT_CLIENT_ID          "orifice-ctrl-01"   // Must be unique per device
-#define MQTT_TOPIC_BASE         "orifice/ctrl01"
-#define MQTT_PUBLISH_INTERVAL_MS  5000  // How often to push telemetry (ms)
-#define MQTT_ENABLED_DEFAULT    false   // User must explicitly enable via SCPI
+#define BTN_NEXT_PIN            8       // D8 / GPIO8
+#define BTN_BACK_PIN            9       // D9 / GPIO9  ← BOOT pin
+#define BTN_CONFIRM_PIN         10      // D10 / GPIO10
 
 // ---------------------------------------------------------------------------
-// Stepper motion parameters
+// SINGLE_CORE_BOARD — ESP32-C3 is single core (RISC-V)
+// All tasks will pin to core 0. This is set in platformio.ini build_flags
+// for the esp32-c3-devkitm-1 env. If using XIAO ESP32-C3 with the
+// "seeed_xiao_esp32c3" board definition, also add -DSINGLE_CORE_BOARD=1
 // ---------------------------------------------------------------------------
-#define STEPPER_STEPS_PER_REV   200     // Full steps per revolution (1.8° motor)
-#define STEPPER_MICROSTEPS      8       // Microstepping divisor (BED default 1/8)
-#define STEPPER_DEFAULT_SPEED_STEPS_S  400   // Steps/sec default travel speed
-#define STEPPER_CAL_SPEED_STEPS_S      150   // Slower speed used during calibration
-#define STEPPER_MAX_SPEED_STEPS_S     1600   // Hard cap
-#define STEPPER_MIN_SPEED_STEPS_S       50   // Hard floor
-
-// Stall detection — if encoder count doesn't change by at least this many
-// ticks within the observation window, the axis is considered stalled.
-#define STALL_TICKS_THRESHOLD       2       // Minimum encoder ticks to count as movement
-#define STALL_OBSERVE_MS           150      // Observation window (ms)
-#define STALL_CONFIRM_COUNT          3      // Consecutive stall windows before declared stall
+// #define SINGLE_CORE_BOARD    1    // Uncomment if not set via build_flags
 
 // ---------------------------------------------------------------------------
-// Orifice geometry
-// Orifice is a circle. Configure the diameter so mm² can be computed.
+// PlatformIO board string for XIAO ESP32-C3
+// Use in platformio.ini:
+//   [env:xiao_esp32c3]
+//   platform  = espressif32
+//   board     = seeed_xiao_esp32c3
+//   framework = arduino
+//   build_flags = -DSINGLE_CORE_BOARD=1
 // ---------------------------------------------------------------------------
-#define ORIFICE_DIAMETER_MM     25.0f   // Diameter of circular orifice cutout (mm)
-
-// ---------------------------------------------------------------------------
-// Calibration NVS storage key (Preferences namespace)
-// ---------------------------------------------------------------------------
-#define NVS_NAMESPACE           "orifice"
-#define NVS_KEY_CAL_MIN         "cal_min"   // Encoder count at 0% (fully closed)
-#define NVS_KEY_CAL_MAX         "cal_max"   // Encoder count at 100% (fully open)
-#define NVS_KEY_CAL_VALID       "cal_valid" // 1 if calibrated, 0 if not
-
-// ---------------------------------------------------------------------------
-// Sensor sample rates
-// ---------------------------------------------------------------------------
-#define DHT_SAMPLE_INTERVAL_MS  3000    // DHT sample interval (min 2000 for DHT22)
-#define DISPLAY_REFRESH_MS       250    // OLED refresh interval
-#define MQTT_PUBLISH_INTERVAL_DEFAULT_MS  5000
-
-// ---------------------------------------------------------------------------
-// Heap watchdog thresholds
-// ---------------------------------------------------------------------------
-#define HEAP_WARN_BYTES         20480   // 20 KB
-#define HEAP_CRIT_BYTES          8192   //  8 KB
-#define ERROR_CHECK_MS           1000
-
-// ---------------------------------------------------------------------------
-// Button debounce
-// ---------------------------------------------------------------------------
-#define BTN_DEBOUNCE_MS          50
-
-// ---------------------------------------------------------------------------
-// Task stack sizes (bytes) and priorities
-// ---------------------------------------------------------------------------
-#define STACK_MOTOR             4096
-#define STACK_ENCODER           2048
-#define STACK_CALIBRATION       4096
-#define STACK_DHT               2048
-#define STACK_SERIAL            2048
-#define STACK_SCPI              3072
-#define STACK_MQTT              4096
-#define STACK_DISPLAY           3072
-#define STACK_BUTTON            2048
-#define STACK_WIFI              3072
-#define STACK_ERROR             2048
-
-#define PRI_WIFI                4
-#define PRI_SERIAL              4
-#define PRI_MOTOR               4       // High: motion commands need low latency
-#define PRI_ENCODER             4
-#define PRI_CALIBRATION         3
-#define PRI_DHT                 2
-#define PRI_SCPI                3
-#define PRI_MQTT                2
-#define PRI_BUTTON              3
-#define PRI_DISPLAY             2
-#define PRI_ERROR               1
-
-// ---------------------------------------------------------------------------
-// Single-core build guard (ESP32-C3 etc.)
-// When SINGLE_CORE_BOARD is defined all tasks run on core 0.
-// ---------------------------------------------------------------------------
-#ifdef SINGLE_CORE_BOARD
-  #define CORE_0  0
-  #define CORE_1  0
-#else
-  #define CORE_0  0
-  #define CORE_1  1
-#endif
-
-// ---------------------------------------------------------------------------
-// Self-tests
-// ---------------------------------------------------------------------------
-#define RUN_SELF_TESTS          1       // 0 = skip at boot

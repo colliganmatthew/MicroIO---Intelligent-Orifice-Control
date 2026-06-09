@@ -1,0 +1,627 @@
+(export (version "E")
+  (design
+    (source "orifice-controller.kicad_sch")
+    (date "2026-06-09")
+    (tool "MicroIO KiCad Project Generator")
+    (sheet (number "1") (name "/") (tstamps "/")
+      (title_block
+        (title "Intelligent Orifice Controller")
+        (company "MicroIO")
+        (rev "A")
+        (date "2026-06-09")
+        (source "orifice-controller.kicad_sch")
+        (comment (number "1") (value "XIAO ESP32-C3 carrier board"))
+        (comment (number "2") (value "Big Easy Driver interface + OLED + DHT + Encoder"))
+        (comment (number "3") (value "Target fab: JLCPCB 2-layer standard"))
+      )
+    )
+  )
+
+  (components
+
+    ; -----------------------------------------------------------------------
+    ; U1 — XIAO ESP32-C3 module (hand-solder, not JLCPCB assembled)
+    ; Footprint: 2×7 2.54mm castellated + through-hole pads
+    ; -----------------------------------------------------------------------
+    (comp (ref "U1")
+      (value "XIAO_ESP32C3")
+      (description "Seeed Studio XIAO ESP32-C3")
+      (footprint "Connector_PinHeader_2.54mm:PinHeader_2x07_P2.54mm_Vertical")
+      (fields
+        (field (name "LCSC") "—")
+        (field (name "MPN") "113991054")
+        (field (name "Note") "Hand solder — order from Seeed")
+      )
+      (pins
+        (pin (num "1")  (name "D0_GPIO2")  (type "BiDi"))   ; net: STEP
+        (pin (num "2")  (name "D1_GPIO3")  (type "BiDi"))   ; net: DIR
+        (pin (num "3")  (name "D2_GPIO4")  (type "BiDi"))   ; net: ENC_A
+        (pin (num "4")  (name "D3_GPIO5")  (type "BiDi"))   ; net: ENC_B
+        (pin (num "5")  (name "D4_GPIO6")  (type "BiDi"))   ; net: I2C_SDA
+        (pin (num "6")  (name "D5_GPIO7")  (type "BiDi"))   ; net: I2C_SCL
+        (pin (num "7")  (name "5V")        (type "pwrIn"))  ; net: +5V
+        (pin (num "8")  (name "GND_L")     (type "pwrIn"))  ; net: GND
+        (pin (num "9")  (name "3V3")       (type "pwrOut")) ; net: +3V3
+        (pin (num "10") (name "D6_GPIO21") (type "BiDi"))   ; net: BED_SLEEP
+        (pin (num "11") (name "D7_GPIO20") (type "BiDi"))   ; net: DHT_DATA
+        (pin (num "12") (name "D8_GPIO8")  (type "BiDi"))   ; net: BTN_NEXT
+        (pin (num "13") (name "D9_GPIO9")  (type "BiDi"))   ; net: BTN_BACK
+        (pin (num "14") (name "D10_GPIO10")(type "BiDi"))   ; net: BTN_CONFIRM
+      )
+    )
+
+    ; -----------------------------------------------------------------------
+    ; U2 — AMS1117-5.0 LDO regulator
+    ; -----------------------------------------------------------------------
+    (comp (ref "U2")
+      (value "AMS1117-5.0")
+      (description "5V 1A LDO regulator")
+      (footprint "Package_TO_SOT_SMD:SOT-223-3_TabPin2")
+      (fields
+        (field (name "LCSC") "C6186")
+        (field (name "MPN") "AMS1117-5.0")
+      )
+      (pins
+        (pin (num "1") (name "ADJ_GND") (type "pwrIn"))   ; net: GND
+        (pin (num "2") (name "OUT")     (type "pwrOut"))  ; net: +5V (tab also OUT)
+        (pin (num "3") (name "IN")      (type "pwrIn"))   ; net: VIN_FUSED
+      )
+    )
+
+    ; -----------------------------------------------------------------------
+    ; J1 — DC Barrel Jack 2.1mm
+    ; -----------------------------------------------------------------------
+    (comp (ref "J1")
+      (value "BarrelJack_2.1mm")
+      (description "DC power input 7-15V, 2.1mm centre-positive")
+      (footprint "Connector_BarrelJack:BarrelJack_CUI_PJ-002A_Horizontal")
+      (fields
+        (field (name "LCSC") "C16214")
+        (field (name "MPN") "PJ-002A")
+      )
+      (pins
+        (pin (num "1") (name "VIN+") (type "pwrIn"))   ; net: VIN_RAW
+        (pin (num "2") (name "GND")  (type "pwrIn"))   ; net: GND
+        (pin (num "3") (name "SW")   (type "passive")) ; net: GND (barrel shell)
+      )
+    )
+
+    ; -----------------------------------------------------------------------
+    ; J2 — Big Easy Driver power + control header (8-pin)
+    ; Pin order matches BED PCB silkscreen left-to-right:
+    ; GND | GND | VCC(5V) | SLEEP | RESET | MS3 | MS2 | MS1
+    ; -----------------------------------------------------------------------
+    (comp (ref "J2")
+      (value "BED_Control_8P")
+      (description "Big Easy Driver 8-pin control header")
+      (footprint "Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical")
+      (fields
+        (field (name "LCSC") "C124378")
+        (field (name "Note") "Right-angle for vertical orientation")
+      )
+      (pins
+        (pin (num "1") (name "GND1")  (type "pwrIn"))   ; net: GND
+        (pin (num "2") (name "GND2")  (type "pwrIn"))   ; net: GND
+        (pin (num "3") (name "VCC")   (type "pwrIn"))   ; net: +5V
+        (pin (num "4") (name "SLEEP") (type "input"))   ; net: BED_SLEEP
+        (pin (num "5") (name "RESET") (type "input"))   ; net: BED_RESET_N
+        (pin (num "6") (name "MS3")   (type "input"))   ; net: BED_MS3
+        (pin (num "7") (name "MS2")   (type "input"))   ; net: BED_MS2
+        (pin (num "8") (name "MS1")   (type "input"))   ; net: BED_MS1
+      )
+    )
+
+    ; -----------------------------------------------------------------------
+    ; J3 — Big Easy Driver STEP/DIR header (3-pin)
+    ; -----------------------------------------------------------------------
+    (comp (ref "J3")
+      (value "BED_StepDir_3P")
+      (description "Big Easy Driver STEP/DIR/GND 3-pin header")
+      (footprint "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical")
+      (fields
+        (field (name "LCSC") "C124376")
+      )
+      (pins
+        (pin (num "1") (name "STEP") (type "input"))   ; net: STEP
+        (pin (num "2") (name "DIR")  (type "input"))   ; net: DIR
+        (pin (num "3") (name "GND")  (type "pwrIn"))   ; net: GND
+      )
+    )
+
+    ; -----------------------------------------------------------------------
+    ; J4 — Encoder connector (4-pin: VCC/A/B/GND)
+    ; -----------------------------------------------------------------------
+    (comp (ref "J4")
+      (value "Encoder_4P")
+      (description "Quadrature encoder header VCC/A/B/GND")
+      (footprint "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical")
+      (fields
+        (field (name "LCSC") "C124377")
+      )
+      (pins
+        (pin (num "1") (name "VCC")  (type "pwrOut"))  ; net: +3V3
+        (pin (num "2") (name "A")    (type "output"))  ; net: ENC_A
+        (pin (num "3") (name "B")    (type "output"))  ; net: ENC_B
+        (pin (num "4") (name "GND")  (type "pwrIn"))   ; net: GND
+      )
+    )
+
+    ; -----------------------------------------------------------------------
+    ; J5 — OLED I2C connector (4-pin: VCC/GND/SDA/SCL)
+    ; -----------------------------------------------------------------------
+    (comp (ref "J5")
+      (value "OLED_I2C_4P")
+      (description "SSD1306 OLED I2C header VCC/GND/SDA/SCL")
+      (footprint "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical")
+      (fields
+        (field (name "LCSC") "C124377")
+        (field (name "Note") "Standard SSD1306 breakout pinout")
+      )
+      (pins
+        (pin (num "1") (name "VCC")  (type "pwrOut"))  ; net: +3V3
+        (pin (num "2") (name "GND")  (type "pwrIn"))   ; net: GND
+        (pin (num "3") (name "SDA")  (type "BiDi"))    ; net: I2C_SDA
+        (pin (num "4") (name "SCL")  (type "input"))   ; net: I2C_SCL
+      )
+    )
+
+    ; -----------------------------------------------------------------------
+    ; J6 — DHT sensor connector (3-pin: VCC/DATA/GND)
+    ; -----------------------------------------------------------------------
+    (comp (ref "J6")
+      (value "DHT_3P")
+      (description "DHT11/DHT22 sensor header")
+      (footprint "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical")
+      (fields
+        (field (name "LCSC") "C124376")
+      )
+      (pins
+        (pin (num "1") (name "VCC")  (type "pwrOut"))  ; net: +3V3
+        (pin (num "2") (name "DATA") (type "BiDi"))    ; net: DHT_DATA
+        (pin (num "3") (name "GND")  (type "pwrIn"))   ; net: GND
+      )
+    )
+
+    ; -----------------------------------------------------------------------
+    ; J7, J8, J9 — Button headers (2-pin: SIG/GND each)
+    ; -----------------------------------------------------------------------
+    (comp (ref "J7")
+      (value "BTN_NEXT_2P")
+      (description "NEXT button external header")
+      (footprint "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical")
+      (fields (field (name "LCSC") "C124375"))
+      (pins
+        (pin (num "1") (name "SIG") (type "BiDi"))   ; net: BTN_NEXT
+        (pin (num "2") (name "GND") (type "pwrIn"))  ; net: GND
+      )
+    )
+    (comp (ref "J8")
+      (value "BTN_BACK_2P")
+      (description "BACK button external header")
+      (footprint "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical")
+      (fields (field (name "LCSC") "C124375"))
+      (pins
+        (pin (num "1") (name "SIG") (type "BiDi"))   ; net: BTN_BACK_RAW
+        (pin (num "2") (name "GND") (type "pwrIn"))  ; net: GND
+      )
+    )
+    (comp (ref "J9")
+      (value "BTN_CONFIRM_2P")
+      (description "CONFIRM button external header")
+      (footprint "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical")
+      (fields (field (name "LCSC") "C124375"))
+      (pins
+        (pin (num "1") (name "SIG") (type "BiDi"))   ; net: BTN_CONFIRM
+        (pin (num "2") (name "GND") (type "pwrIn"))  ; net: GND
+      )
+    )
+
+    ; -----------------------------------------------------------------------
+    ; SW1, SW2, SW3 — Onboard tactile buttons (optional — DNP if using headers)
+    ; -----------------------------------------------------------------------
+    (comp (ref "SW1")
+      (value "BTN_6x6_SMD")
+      (description "NEXT onboard tactile button 6x6mm SMD")
+      (footprint "Button_Switch_SMD:SW_Push_6mm_H4.3mm")
+      (fields (field (name "LCSC") "C318884") (field (name "Note") "DNP if using J7 header"))
+      (pins
+        (pin (num "1") (name "P1") (type "passive"))  ; net: BTN_NEXT
+        (pin (num "2") (name "P2") (type "passive"))  ; net: GND
+      )
+    )
+    (comp (ref "SW2")
+      (value "BTN_6x6_SMD")
+      (description "BACK onboard tactile button 6x6mm SMD")
+      (footprint "Button_Switch_SMD:SW_Push_6mm_H4.3mm")
+      (fields (field (name "LCSC") "C318884") (field (name "Note") "DNP if using J8 header"))
+      (pins
+        (pin (num "1") (name "P1") (type "passive"))  ; net: BTN_BACK
+        (pin (num "2") (name "P2") (type "passive"))  ; net: GND
+      )
+    )
+    (comp (ref "SW3")
+      (value "BTN_6x6_SMD")
+      (description "CONFIRM onboard tactile button 6x6mm SMD")
+      (footprint "Button_Switch_SMD:SW_Push_6mm_H4.3mm")
+      (fields (field (name "LCSC") "C318884") (field (name "Note") "DNP if using J9 header"))
+      (pins
+        (pin (num "1") (name "P1") (type "passive"))  ; net: BTN_CONFIRM
+        (pin (num "2") (name "P2") (type "passive"))  ; net: GND
+      )
+    )
+
+    ; -----------------------------------------------------------------------
+    ; Passives
+    ; -----------------------------------------------------------------------
+    (comp (ref "D1")
+      (value "1N5819")
+      (description "Schottky diode reverse polarity protection")
+      (footprint "Diode_SMD:D_SOD-123")
+      (fields (field (name "LCSC") "C8598"))
+      (pins
+        (pin (num "A") (name "A") (type "passive"))   ; net: VIN_RAW
+        (pin (num "K") (name "K") (type "passive"))   ; net: VIN_FUSED
+      )
+    )
+
+    (comp (ref "D2")
+      (value "BAT54")
+      (description "Schottky diode 5V XIAO protection")
+      (footprint "Diode_SMD:D_SOD-323")
+      (fields (field (name "LCSC") "C8678"))
+      (pins
+        (pin (num "A") (name "A") (type "passive"))   ; net: +5V (from AMS1117)
+        (pin (num "K") (name "K") (type "passive"))   ; net: +5V_XIAO
+      )
+    )
+
+    (comp (ref "LED1")
+      (value "RED_LED")
+      (description "Power indicator LED")
+      (footprint "LED_SMD:LED_0805_2012Metric")
+      (fields (field (name "LCSC") "C84256"))
+      (pins
+        (pin (num "A") (name "A") (type "passive"))   ; net: +3V3
+        (pin (num "K") (name "K") (type "passive"))   ; net: LED1_K
+      )
+    )
+
+    (comp (ref "C1")
+      (value "100uF_25V")
+      (description "Bulk input cap AMS1117 Vin")
+      (footprint "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm")
+      (fields (field (name "LCSC") "C17023"))
+      (pins
+        (pin (num "1") (name "+") (type "passive"))   ; net: VIN_FUSED
+        (pin (num "2") (name "-") (type "passive"))   ; net: GND
+      )
+    )
+
+    (comp (ref "C2")
+      (value "10uF_16V")
+      (description "AMS1117 output cap")
+      (footprint "Capacitor_SMD:C_0805_2012Metric")
+      (fields (field (name "LCSC") "C15850"))
+      (pins
+        (pin (num "1") (name "+") (type "passive"))   ; net: +5V
+        (pin (num "2") (name "-") (type "passive"))   ; net: GND
+      )
+    )
+
+    (comp (ref "C3")
+      (value "100nF")
+      (description "AMS1117 Vin bypass")
+      (footprint "Capacitor_SMD:C_0402_1005Metric")
+      (fields (field (name "LCSC") "C1525"))
+      (pins
+        (pin (num "1") (name "1") (type "passive"))   ; net: VIN_FUSED
+        (pin (num "2") (name "2") (type "passive"))   ; net: GND
+      )
+    )
+
+    (comp (ref "C4")
+      (value "100nF")
+      (description "3V3 rail bypass near OLED")
+      (footprint "Capacitor_SMD:C_0402_1005Metric")
+      (fields (field (name "LCSC") "C1525"))
+      (pins
+        (pin (num "1") (name "1") (type "passive"))   ; net: +3V3
+        (pin (num "2") (name "2") (type "passive"))   ; net: GND
+      )
+    )
+
+    (comp (ref "C5")
+      (value "100nF")
+      (description "GPIO9 BTN_BACK RC boot protection cap")
+      (footprint "Capacitor_SMD:C_0402_1005Metric")
+      (fields (field (name "LCSC") "C1525"))
+      (pins
+        (pin (num "1") (name "1") (type "passive"))   ; net: BTN_BACK
+        (pin (num "2") (name "2") (type "passive"))   ; net: GND
+      )
+    )
+
+    (comp (ref "R1")
+      (value "10k")
+      (description "BED RESET pull-up to 3V3")
+      (footprint "Resistor_SMD:R_0402_1005Metric")
+      (fields (field (name "LCSC") "C25744"))
+      (pins
+        (pin (num "1") (name "1") (type "passive"))   ; net: +3V3
+        (pin (num "2") (name "2") (type "passive"))   ; net: BED_RESET_N
+      )
+    )
+
+    (comp (ref "R2")
+      (value "10k")
+      (description "BED MS1 pull-up (1/8 step HIGH)")
+      (footprint "Resistor_SMD:R_0402_1005Metric")
+      (fields (field (name "LCSC") "C25744"))
+      (pins
+        (pin (num "1") (name "1") (type "passive"))   ; net: +3V3
+        (pin (num "2") (name "2") (type "passive"))   ; net: BED_MS1
+      )
+    )
+
+    (comp (ref "R3")
+      (value "10k")
+      (description "BED MS2 pull-up (1/8 step HIGH)")
+      (footprint "Resistor_SMD:R_0402_1005Metric")
+      (fields (field (name "LCSC") "C25744"))
+      (pins
+        (pin (num "1") (name "1") (type "passive"))   ; net: +3V3
+        (pin (num "2") (name "2") (type "passive"))   ; net: BED_MS2
+      )
+    )
+
+    (comp (ref "R4")
+      (value "10k")
+      (description "BED MS3 pull-down (1/8 step LOW)")
+      (footprint "Resistor_SMD:R_0402_1005Metric")
+      (fields (field (name "LCSC") "C25744"))
+      (pins
+        (pin (num "1") (name "1") (type "passive"))   ; net: BED_MS3
+        (pin (num "2") (name "2") (type "passive"))   ; net: GND
+      )
+    )
+
+    (comp (ref "R5")
+      (value "10k")
+      (description "BTN_NEXT pull-up to 3V3")
+      (footprint "Resistor_SMD:R_0402_1005Metric")
+      (fields (field (name "LCSC") "C25744"))
+      (pins
+        (pin (num "1") (name "1") (type "passive"))   ; net: +3V3
+        (pin (num "2") (name "2") (type "passive"))   ; net: BTN_NEXT
+      )
+    )
+
+    (comp (ref "R6")
+      (value "10k")
+      (description "BTN_BACK pull-up to 3V3 (GPIO9 strapping — mandatory)")
+      (footprint "Resistor_SMD:R_0402_1005Metric")
+      (fields (field (name "LCSC") "C25744"))
+      (pins
+        (pin (num "1") (name "1") (type "passive"))   ; net: +3V3
+        (pin (num "2") (name "2") (type "passive"))   ; net: BTN_BACK
+      )
+    )
+
+    (comp (ref "R7")
+      (value "10k")
+      (description "BTN_CONFIRM pull-up to 3V3")
+      (footprint "Resistor_SMD:R_0402_1005Metric")
+      (fields (field (name "LCSC") "C25744"))
+      (pins
+        (pin (num "1") (name "1") (type "passive"))   ; net: +3V3
+        (pin (num "2") (name "2") (type "passive"))   ; net: BTN_CONFIRM
+      )
+    )
+
+    (comp (ref "R8")
+      (value "4k7")
+      (description "DHT data line pull-up to 3V3")
+      (footprint "Resistor_SMD:R_0402_1005Metric")
+      (fields (field (name "LCSC") "C25900"))
+      (pins
+        (pin (num "1") (name "1") (type "passive"))   ; net: +3V3
+        (pin (num "2") (name "2") (type "passive"))   ; net: DHT_DATA
+      )
+    )
+
+    (comp (ref "R9")
+      (value "100R")
+      (description "BTN_BACK RC series resistor (GPIO9 strapping protection)")
+      (footprint "Resistor_SMD:R_0402_1005Metric")
+      (fields (field (name "LCSC") "C137885"))
+      (pins
+        (pin (num "1") (name "1") (type "passive"))   ; net: BTN_BACK_RAW  (from J8/SW2)
+        (pin (num "2") (name "2") (type "passive"))   ; net: BTN_BACK       (to GPIO9 + R6 + C5)
+      )
+    )
+
+    (comp (ref "R10")
+      (value "1k")
+      (description "Power LED current limit")
+      (footprint "Resistor_SMD:R_0402_1005Metric")
+      (fields (field (name "LCSC") "C11702"))
+      (pins
+        (pin (num "1") (name "1") (type "passive"))   ; net: +3V3
+        (pin (num "2") (name "2") (type "passive"))   ; net: LED1_A (→ LED1 anode)
+      )
+    )
+
+  )
+
+  ; =========================================================================
+  ; NETS
+  ; =========================================================================
+  (nets
+
+    (net (code  1) (name "GND")
+      (node (ref "U1")  (pin "8"))
+      (node (ref "U2")  (pin "1"))
+      (node (ref "J1")  (pin "2"))
+      (node (ref "J1")  (pin "3"))
+      (node (ref "J2")  (pin "1"))
+      (node (ref "J2")  (pin "2"))
+      (node (ref "J3")  (pin "3"))
+      (node (ref "J4")  (pin "4"))
+      (node (ref "J5")  (pin "2"))
+      (node (ref "J6")  (pin "3"))
+      (node (ref "J7")  (pin "2"))
+      (node (ref "J8")  (pin "2"))
+      (node (ref "J9")  (pin "2"))
+      (node (ref "SW1") (pin "2"))
+      (node (ref "SW2") (pin "2"))
+      (node (ref "SW3") (pin "2"))
+      (node (ref "C1")  (pin "2"))
+      (node (ref "C2")  (pin "2"))
+      (node (ref "C3")  (pin "2"))
+      (node (ref "C4")  (pin "2"))
+      (node (ref "C5")  (pin "2"))
+      (node (ref "R4")  (pin "2"))
+    )
+
+    (net (code  2) (name "VIN_RAW")
+      (node (ref "J1")  (pin "1"))
+      (node (ref "D1")  (pin "A"))
+    )
+
+    (net (code  3) (name "VIN_FUSED")
+      (node (ref "D1")  (pin "K"))
+      (node (ref "U2")  (pin "3"))
+      (node (ref "C1")  (pin "1"))
+      (node (ref "C3")  (pin "1"))
+    )
+
+    (net (code  4) (name "+5V")
+      (node (ref "U2")  (pin "2"))
+      (node (ref "D2")  (pin "A"))
+      (node (ref "C2")  (pin "1"))
+      (node (ref "J2")  (pin "3"))
+    )
+
+    (net (code  5) (name "+5V_XIAO")
+      (node (ref "D2")  (pin "K"))
+      (node (ref "U1")  (pin "7"))
+    )
+
+    (net (code  6) (name "+3V3")
+      (node (ref "U1")  (pin "9"))
+      (node (ref "J4")  (pin "1"))
+      (node (ref "J5")  (pin "1"))
+      (node (ref "J6")  (pin "1"))
+      (node (ref "C4")  (pin "1"))
+      (node (ref "R1")  (pin "1"))
+      (node (ref "R2")  (pin "1"))
+      (node (ref "R3")  (pin "1"))
+      (node (ref "R5")  (pin "1"))
+      (node (ref "R6")  (pin "1"))
+      (node (ref "R7")  (pin "1"))
+      (node (ref "R8")  (pin "1"))
+      (node (ref "R10") (pin "1"))
+    )
+
+    (net (code  7) (name "STEP")
+      (node (ref "U1")  (pin "1"))   ; D0/GPIO2
+      (node (ref "J3")  (pin "1"))
+    )
+
+    (net (code  8) (name "DIR")
+      (node (ref "U1")  (pin "2"))   ; D1/GPIO3
+      (node (ref "J3")  (pin "2"))
+    )
+
+    (net (code  9) (name "ENC_A")
+      (node (ref "U1")  (pin "3"))   ; D2/GPIO4
+      (node (ref "J4")  (pin "2"))
+    )
+
+    (net (code 10) (name "ENC_B")
+      (node (ref "U1")  (pin "4"))   ; D3/GPIO5
+      (node (ref "J4")  (pin "3"))
+    )
+
+    (net (code 11) (name "I2C_SDA")
+      (node (ref "U1")  (pin "5"))   ; D4/GPIO6
+      (node (ref "J5")  (pin "3"))
+    )
+
+    (net (code 12) (name "I2C_SCL")
+      (node (ref "U1")  (pin "6"))   ; D5/GPIO7
+      (node (ref "J5")  (pin "4"))
+    )
+
+    (net (code 13) (name "BED_SLEEP")
+      (node (ref "U1")  (pin "10"))  ; D6/GPIO21
+      (node (ref "J2")  (pin "4"))
+    )
+
+    (net (code 14) (name "BED_RESET_N")
+      (node (ref "J2")  (pin "5"))
+      (node (ref "R1")  (pin "2"))   ; Hardwired HIGH — no GPIO connection
+    )
+
+    (net (code 15) (name "BED_MS1")
+      (node (ref "J2")  (pin "8"))
+      (node (ref "R2")  (pin "2"))   ; Hardwired HIGH
+    )
+
+    (net (code 16) (name "BED_MS2")
+      (node (ref "J2")  (pin "7"))
+      (node (ref "R3")  (pin "2"))   ; Hardwired HIGH
+    )
+
+    (net (code 17) (name "BED_MS3")
+      (node (ref "J2")  (pin "6"))
+      (node (ref "R4")  (pin "1"))   ; Hardwired LOW
+    )
+
+    (net (code 18) (name "DHT_DATA")
+      (node (ref "U1")  (pin "11"))  ; D7/GPIO20
+      (node (ref "J6")  (pin "2"))
+      (node (ref "R8")  (pin "2"))
+    )
+
+    (net (code 19) (name "BTN_NEXT")
+      (node (ref "U1")  (pin "12"))  ; D8/GPIO8
+      (node (ref "J7")  (pin "1"))
+      (node (ref "SW1") (pin "1"))
+      (node (ref "R5")  (pin "2"))
+    )
+
+    ; BTN_BACK uses RC filter: J8/SW2 → R9 → BTN_BACK node → GPIO9
+    (net (code 20) (name "BTN_BACK_RAW")
+      (node (ref "J8")  (pin "1"))
+      (node (ref "SW2") (pin "1"))
+      (node (ref "R9")  (pin "1"))
+    )
+
+    (net (code 21) (name "BTN_BACK")
+      (node (ref "U1")  (pin "13"))  ; D9/GPIO9
+      (node (ref "R9")  (pin "2"))
+      (node (ref "R6")  (pin "2"))
+      (node (ref "C5")  (pin "1"))
+    )
+
+    (net (code 22) (name "BTN_CONFIRM")
+      (node (ref "U1")  (pin "14"))  ; D10/GPIO10
+      (node (ref "J9")  (pin "1"))
+      (node (ref "SW3") (pin "1"))
+      (node (ref "R7")  (pin "2"))
+    )
+
+    (net (code 23) (name "LED1_A")
+      (node (ref "R10") (pin "2"))
+      (node (ref "LED1") (pin "A"))
+    )
+
+    (net (code 24) (name "LED1_K")
+      (node (ref "LED1") (pin "K"))
+    )
+    ; LED1_K connects to GND — listed separately so it can be merged with net 1
+    ; in schematic. Alternatively route LED1 K directly to GND plane.
+
+  )
+)

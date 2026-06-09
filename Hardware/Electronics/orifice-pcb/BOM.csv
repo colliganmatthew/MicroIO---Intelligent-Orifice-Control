@@ -1,0 +1,38 @@
+Ref,Qty,Value,Description,Package,LCSC,MPN,Notes
+U1,1,XIAO ESP32-C3,Seeed Studio XIAO ESP32-C3 module,2.54mm 7+7 pin header footprint,—,113991054,Not JLCPCB-assembled — hand-solder. Order from Seeed directly.
+U2,1,AMS1117-5.0,5V 1A LDO regulator (Vin 7-15V → 5V out),SOT-223,C6186,AMS1117-5.0,Feeds XIAO 5V pin. Vin from barrel jack.
+U3,1,74LVC1G04,Single inverter SOT-23 (NOT USED if RESET hardwired),SOT-23-5,C2687,74LVC1G04GW,DNP — only populate if RESET control needed. RESET hardwired HIGH in default BOM.
+J1,1,DC Barrel Jack,2.1mm centre-positive barrel jack (7-15V in),PJ-002A through-hole,C16214,PJ-002A,Through-hole for mechanical strength
+J2,1,Big Easy Driver connector,8-pin 2.54mm right-angle male header (to BED cable),2.54mm 1×8 RA,C124378,PZ254R-11-08P,Connects to BED: GND/GND/VCC/SLEEP/RESET/MS3/MS2/MS1
+J3,1,Big Easy Driver STEP/DIR,3-pin 2.54mm right-angle male header (STEP/DIR/GND),2.54mm 1×3 RA,C124376,PZ254R-11-03P,Separate from power header — matches BED layout
+J4,1,Encoder connector,4-pin 2.54mm right-angle male header (VCC/A/B/GND),2.54mm 1×4 RA,C124377,PZ254R-11-04P,To quadrature encoder
+J5,1,OLED connector,4-pin 2.54mm right-angle male header (VCC/GND/SDA/SCL),2.54mm 1×4 RA,C124377,PZ254R-11-04P,SSD1306 I2C OLED
+J6,1,DHT connector,3-pin 2.54mm right-angle male header (VCC/DATA/GND),2.54mm 1×3 RA,C124376,PZ254R-11-03P,DHT11 or DHT22
+J7,1,BTN_NEXT header,2-pin 2.54mm right-angle male header,2.54mm 1×2 RA,C124375,PZ254R-11-02P,To external NEXT button (or footprint for onboard SMD)
+J8,1,BTN_BACK header,2-pin 2.54mm right-angle male header,2.54mm 1×2 RA,C124375,PZ254R-11-02P,To external BACK button
+J9,1,BTN_CONFIRM header,2-pin 2.54mm right-angle male header,2.54mm 1×2 RA,C124375,PZ254R-11-02P,To external CONFIRM button
+SW1,1,NEXT (onboard),6×6mm tactile push button SMD,6x6mm SMD,C318884,TS-1187A-B-A-B,Optional onboard buttons — populate if not using external
+SW2,1,BACK (onboard),6×6mm tactile push button SMD,6x6mm SMD,C318884,TS-1187A-B-A-B,
+SW3,1,CONFIRM (onboard),6×6mm tactile push button SMD,6x6mm SMD,C318884,TS-1187A-B-A-B,
+C1,1,100µF 25V,Bulk input cap for AMS1117 Vin,Radial THT 5mm pitch,C17023,BD107,Vin bulk decoupling. 25V rating for up to 15V input.
+C2,1,10µF 16V,AMS1117 output cap,0805,C15850,CL21A106KOQNNNE,Required for AMS1117 stability
+C3,1,100nF,AMS1117 Vin bypass,0402,C1525,CL05B104KO5NNNC,
+C4,1,100nF,3.3V rail bypass (near OLED),0402,C1525,CL05B104KO5NNNC,
+C5,1,100nF,GPIO9/BTN_BACK RC debounce cap,0402,C1525,CL05B104KO5NNNC,Boot strapping protection
+R1,1,10kΩ,BED RESET pull-up to 3.3V,0402,C25744,0402WGF1002TCE,Hardwires RESET HIGH
+R2,1,10kΩ,BED MS1 pull-up to 3.3V (1/8 step),0402,C25744,0402WGF1002TCE,
+R3,1,10kΩ,BED MS2 pull-up to 3.3V (1/8 step),0402,C25744,0402WGF1002TCE,
+R4,1,10kΩ,BED MS3 pull-down to GND (1/8 step),0402,C25744,0402WGF1002TCE,
+R5,1,10kΩ,BTN_NEXT pull-up to 3.3V,0402,C25744,0402WGF1002TCE,
+R6,1,10kΩ,BTN_BACK pull-up to 3.3V (GPIO9 strapping),0402,C25744,0402WGF1002TCE,Must be present — GPIO9 strapping pin
+R7,1,10kΩ,BTN_CONFIRM pull-up to 3.3V,0402,C25744,0402WGF1002TCE,
+R8,1,4.7kΩ,DHT data line pull-up to 3.3V,0402,C25900,0402WGF4701TCE,Required by DHT11/DHT22 protocol
+R9,1,100Ω,BTN_BACK RC series resistor (GPIO9 boot protection),0402,C137885,0402WGF1000TCE,With C5 forms low-pass for boot strapping protection
+D1,1,1N5819,Schottky diode — reverse polarity protection on barrel jack,SOD-123,C8598,1N5819WS,Anode to J1 +, cathode to Vin rail
+D2,1,BAT54,Schottky diode — optional 5V pin protection on XIAO,SOD-323,C8678,BAT54,Between AMS1117 out and XIAO 5V pin. Anode to reg, cathode to XIAO.
+LED1,1,Red LED,Power indicator,0805,C84256,KT-0805R,
+R10,1,1kΩ,Power LED current limit (3.3V → LED → GND),0402,C11702,0402WGF1001TCE,
+JP1,1,Solder jumper,MS1 override — short to override pull-up,2-pad SMD solder bridge,—,—,PCB silkscreen: MS1 HI=1/2 LO=FULL
+JP2,1,Solder jumper,MS2 override,2-pad SMD solder bridge,—,—,PCB silkscreen: MS2 HI=1/4 LO=FULL
+JP3,1,Solder jumper,MS3 override,2-pad SMD solder bridge,—,—,PCB silkscreen: MS3 HI=1/16 LO=1/8
+H1,4,M3 standoff hole,Board mounting holes 3.2mm drill,Through-hole,—,—,Minimum 5mm from board edge
